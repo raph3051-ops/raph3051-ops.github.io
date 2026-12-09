@@ -3739,6 +3739,158 @@
       }
     } catch (e) {}
   }
+
+  /* ============ 17 identify: Shazam-style song recognition (AudD) ============ */
+  var Identify = (function () {
+    var sheet, orb, msg, res, hist, busy = false, stream = null, rec = null, timer = 0;
+    var SECS = 9;
+    function token() { return String(Store.get("src-audd", "") || "").trim(); }
+    function say(t) { msg.textContent = t; }
+    function stopMic() {
+      clearTimeout(timer);
+      try { if (rec && rec.state !== "inactive") rec.stop(); } catch (e) {}
+      try { if (stream) stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
+      stream = null;
+    }
+    function reset() { orb.classList.remove("is-listening", "is-busy"); busy = false; orb.setAttribute("aria-label", "Start listening"); }
+    function pickType() {
+      var list = ["audio/mp4", "audio/webm;codecs=opus", "audio/webm", "audio/ogg"];
+      try { for (var i = 0; i < list.length; i++) if (G.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(list[i])) return list[i]; } catch (e) {}
+      return "";
+    }
+    function art(r) {
+      try { if (r.apple_music && r.apple_music.artwork) return r.apple_music.artwork.url.replace("{w}", "400").replace("{h}", "400"); } catch (e) {}
+      try { if (r.deezer && r.deezer.album) return r.deezer.album.cover_big || r.deezer.album.cover_medium; } catch (e) {}
+      try { if (r.spotify && r.spotify.album && r.spotify.album.images[0]) return r.spotify.album.images[0].url; } catch (e) {}
+      return "";
+    }
+    function playIt(q) {
+      close();
+      try { UI.show("search"); } catch (e) {}
+      $("q").value = q;
+      SearchUI.run(q, 1);
+    }
+    function history() { return Store.get("id-history", []) || []; }
+    function drawHist() {
+      var h = history();
+      if (!h.length) { hist.innerHTML = ""; return; }
+      hist.innerHTML = '<p class="x-group">Recently identified</p>' + h.slice(0, 8).map(function (x, i) {
+        return '<button type="button" data-i="' + i + '">' + (x.img ? '<img alt="" src="' + esc(x.img) + '">' : '<img alt="">') + '<span><b>' + esc(x.title) + '</b><small>' + esc(x.artist) + '</small></span></button>';
+      }).join("");
+    }
+    function show(r) {
+      var img = art(r), q = r.artist + " " + r.title;
+      var h = history().filter(function (x) { return x.title !== r.title || x.artist !== r.artist; });
+      h.unshift({ title: r.title, artist: r.artist, img: img, link: r.song_link || "", at: Date.now() });
+      Store.set("id-history", h.slice(0, 30));
+      say("Got it!");
+      res.hidden = false;
+      res.innerHTML = (img ? '<img alt="" src="' + esc(img) + '">' : "") +
+        "<b>" + esc(r.title) + '</b><span class="x-idart">' + esc(r.artist) + "</span>" +
+        (r.album ? '<span class="x-sub">' + esc(r.album) + (r.release_date ? " · " + esc(String(r.release_date).slice(0, 4)) : "") + "</span>" : "") +
+        '<div class="x-idrow"><button class="x-go" type="button" id="id-play">Play full song</button>' +
+        (r.song_link ? '<a class="x-ghost" style="display:inline-flex;align-items:center;text-decoration:none" href="' + esc(r.song_link) + '" target="_blank" rel="noopener">Open links</a>' : "") +
+        '<button class="x-ghost" type="button" id="id-again">Identify another</button></div>';
+      $("id-play").onclick = function () { playIt(q); };
+      $("id-again").onclick = function () { res.hidden = true; listen(); };
+      drawHist();
+      try { if (navigator.vibrate) navigator.vibrate(60); } catch (e) {}
+    }
+    function send(blob, type) {
+      orb.classList.remove("is-listening"); orb.classList.add("is-busy");
+      say("Finding the song…");
+      var fd = new FormData();
+      var ext = /mp4/.test(type) ? "m4a" : /ogg/.test(type) ? "ogg" : "webm";
+      fd.append("file", blob, "clip." + ext);
+      fd.append("return", "apple_music,deezer,spotify");
+      if (token()) fd.append("api_token", token());
+      var ctl = null; try { ctl = new AbortController(); } catch (e) {}
+      var to = setTimeout(function () { try { if (ctl) ctl.abort(); } catch (e) {} }, 25000);
+      fetch("https://api.audd.io/", { method: "POST", body: fd, signal: ctl ? ctl.signal : undefined })
+        .then(function (r) { return r.json(); })
+        .then(function (j) {
+          clearTimeout(to); reset();
+          if (j && j.status === "success" && j.result && j.result.title) return show(j.result);
+          if (j && j.status === "success") return say("No match. Move closer to the music and try again.");
+          var code = j && j.error && j.error.error_code;
+          if (code === 901 || code === 902) say("Free tries are used up for today. Add an AudD token in Settings → Music Sources for more.");
+          else if (code === 900) say("Your AudD token isn't valid. Check it in Settings → Music Sources.");
+          else if (code === 300 || code === 500) say("The clip was too short or quiet. Try again closer to the music.");
+          else say("Couldn't identify it" + (j && j.error && j.error.error_message ? ": " + j.error.error_message : ".") );
+        }, function () { clearTimeout(to); reset(); say("No connection to the song finder. Check your data and try again."); });
+    }
+    function listen() {
+      if (busy) { stopMic(); reset(); say("Stopped. Tap to listen again."); return; }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !G.MediaRecorder) { say("This browser can't use the microphone. Open the app in Safari or Chrome."); return; }
+      busy = true; res.hidden = true;
+      orb.setAttribute("aria-label", "Stop listening");
+      say("Allow the microphone…");
+      navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: true } }).then(function (s) {
+        if (!busy) { s.getTracks().forEach(function (t) { t.stop(); }); return; }
+        stream = s;
+        var type = pickType(), chunks = [];
+        try { rec = type ? new MediaRecorder(s, { mimeType: type }) : new MediaRecorder(s); } catch (e) { rec = new MediaRecorder(s); }
+        type = rec.mimeType || type || "audio/mp4";
+        rec.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
+        rec.onstop = function () {
+          try { stream && stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
+          stream = null;
+          if (!busy) return;
+          var blob = new Blob(chunks, { type: type });
+          if (!blob.size) { reset(); say("Nothing was recorded. Try again."); return; }
+          send(blob, type);
+        };
+        rec.start();
+        orb.classList.add("is-listening");
+        var left = SECS;
+        say("Listening… " + left);
+        (function tick() {
+          timer = setTimeout(function () {
+            left--;
+            if (left > 0) { say("Listening… " + left); tick(); }
+            else { try { rec.stop(); } catch (e) {} }
+          }, 1000);
+        })();
+      }, function () { reset(); say("Microphone is blocked. Allow it for this site in your phone's browser settings, then try again."); });
+    }
+    function open() {
+      res.hidden = true;
+      say("Tap to listen. Hold your phone near the music.");
+      drawHist();
+      sheet.classList.add("is-on");
+      doc.documentElement.classList.add("x-lock");
+      listen();
+    }
+    function close() {
+      stopMic(); reset();
+      sheet.classList.remove("is-on");
+      if (!doc.querySelector(".x-now.is-on, .x-sheet.is-on")) doc.documentElement.classList.remove("x-lock");
+    }
+    function init() {
+      sheet = $("idsheet"); if (!sheet) return;
+      orb = $("id-orb"); msg = $("id-msg"); res = $("id-res"); hist = $("id-hist");
+      doc.addEventListener("click", function (e) {
+        var b = e.target.closest("[data-id-open]");
+        if (b) { e.preventDefault(); open(); }
+      });
+      orb.addEventListener("click", listen);
+      $("id-close").addEventListener("click", close);
+      sheet.addEventListener("click", function (e) { if (e.target === sheet) close(); });
+      hist.addEventListener("click", function (e) {
+        var b = e.target.closest("[data-i]"); if (!b) return;
+        var x = history()[+b.dataset.i]; if (x) playIt(x.artist + " " + x.title);
+      });
+      var t = $("src-audd");
+      if (t) {
+        t.value = token();
+        t.addEventListener("change", function () { Store.set("src-audd", this.value.trim()); });
+        t.addEventListener("input", function () { Store.set("src-audd", this.value.trim()); });
+        doc.addEventListener("click", function (e) { if (e.target.closest("[data-src-open]")) t.value = token(); });
+      }
+    }
+    return { init: init, open: open };
+  })();
+
   function safe(name, fn) { try { fn(); } catch (e) { try { console.error("ƐMU YƐ · " + name, e); } catch (er) {} } }
   safe("logo", initLogo);
   safe("pwa", pwa);
@@ -3752,6 +3904,7 @@
   safe("coll", Coll.init);
   safe("radio", RadioUI.init);
   safe("bot", Bot.init);
+  safe("identify", Identify.init);
   safe("dust", Dust.init);
   Store.persist();
 
@@ -3760,7 +3913,7 @@
     version: "2.0",
     store: Store, settings: Settings, net: Net, mx: MX,
     sources: { deezer: Deezer, itunes: ITunes, audius: Audius, youtube: YouTube, jamendo: Jamendo, free: FreeSongs, archive: Archive, radio: Radio },
-    search: Search, media: Media, player: Player, library: Library, lyrics: Lyrics, bot: Bot,
+    search: Search, identify: Identify, media: Media, player: Player, library: Library, lyrics: Lyrics, bot: Bot,
     ui: { show: UI.show, search: SearchUI, extras: Extras, coll: Coll, radio: RadioUI, acts: Acts },
     selfTest: MX.selfTest,
     art: function () { return ART; }
