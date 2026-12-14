@@ -3743,7 +3743,7 @@
   /* ============ 17 identify: Shazam-style song recognition (AudD) ============ */
   var Identify = (function () {
     var sheet, orb, msg, res, hist, busy = false, stream = null, rec = null, timer = 0;
-    var SECS = 9;
+    var SECS = 10, TRIES = 3, tries = 0, actx = null, meterRaf = 0;
     function token() { return String(Store.get("src-audd", "") || "").trim(); }
     function say(t) { msg.textContent = t; }
     function stopMic() {
@@ -3751,6 +3751,40 @@
       try { if (rec && rec.state !== "inactive") rec.stop(); } catch (e) {}
       try { if (stream) stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
       stream = null;
+      stopBoost();
+    }
+    function stopBoost() {
+      try { cancelAnimationFrame(meterRaf); } catch (e) {}
+      try { orb.style.transform = ""; } catch (e) {}
+      try { if (actx) actx.close(); } catch (e) {}
+      actx = null;
+    }
+    /* boost quiet music: gain + compressor, and a live level pulse on the orb */
+    function boost(s) {
+      try {
+        var AC = G.AudioContext || G.webkitAudioContext; if (!AC) return s;
+        actx = new AC();
+        if (actx.resume) actx.resume();
+        var src = actx.createMediaStreamSource(s);
+        var hp = actx.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 60;
+        var gain = actx.createGain(); gain.gain.value = 4;
+        var comp = actx.createDynamicsCompressor();
+        comp.threshold.value = -30; comp.knee.value = 20; comp.ratio.value = 6; comp.attack.value = 0.005; comp.release.value = 0.2;
+        var an = actx.createAnalyser(); an.fftSize = 512;
+        var dest = actx.createMediaStreamDestination();
+        src.connect(hp); hp.connect(gain); gain.connect(comp); comp.connect(dest); comp.connect(an);
+        var buf = new Uint8Array(an.fftSize), quiet = 0;
+        (function meter() {
+          an.getByteTimeDomainData(buf);
+          var sum = 0; for (var i = 0; i < buf.length; i++) { var v = (buf[i] - 128) / 128; sum += v * v; }
+          var rms = Math.sqrt(sum / buf.length);
+          orb.style.transform = "scale(" + (1 + Math.min(rms * 2.5, 0.35)).toFixed(3) + ")";
+          quiet = rms < 0.02 ? quiet + 1 : 0;
+          if (quiet === 120 && busy) say("I can barely hear it. Bring the phone closer to the speaker.");
+          meterRaf = requestAnimationFrame(meter);
+        })();
+        return dest.stream;
+      } catch (e) { stopBoost(); return s; }
     }
     function reset() { orb.classList.remove("is-listening", "is-busy"); busy = false; orb.setAttribute("aria-label", "Start listening"); }
     function pickType() {
@@ -3811,16 +3845,24 @@
         .then(function (j) {
           clearTimeout(to); reset();
           if (j && j.status === "success" && j.result && j.result.title) return show(j.result);
-          if (j && j.status === "success") return say("No match. Move closer to the music and try again.");
+          if (j && j.status === "success") return retry("No match yet");
           var code = j && j.error && j.error.error_code;
           if (code === 901 || code === 902) say("Free tries are used up for today. Add an AudD token in Settings → Music Sources for more.");
           else if (code === 900) say("Your AudD token isn't valid. Check it in Settings → Music Sources.");
-          else if (code === 300 || code === 500) say("The clip was too short or quiet. Try again closer to the music.");
+          else if (code === 300 || code === 500) retry("Too quiet");
           else say("Couldn't identify it" + (j && j.error && j.error.error_message ? ": " + j.error.error_message : ".") );
         }, function () { clearTimeout(to); reset(); say("No connection to the song finder. Check your data and try again."); });
     }
-    function listen() {
-      if (busy) { stopMic(); reset(); say("Stopped. Tap to listen again."); return; }
+    function retry(why) {
+      if (tries < TRIES && sheet.classList.contains("is-on")) { say(why + ", still listening…"); listen(true); }
+      else { tries = 0; say("No match. Move closer to the music, turn it up a little, and tap to try again."); }
+    }
+    function listen(again) {
+      if (again !== true) {
+        if (busy) { stopMic(); reset(); tries = 0; say("Stopped. Tap to listen again."); return; }
+        tries = 0;
+      }
+      tries++;
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !G.MediaRecorder) { say("This browser can't use the microphone. Open the app in Safari or Chrome."); return; }
       busy = true; res.hidden = true;
       orb.setAttribute("aria-label", "Stop listening");
@@ -3828,13 +3870,16 @@
       navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: true } }).then(function (s) {
         if (!busy) { s.getTracks().forEach(function (t) { t.stop(); }); return; }
         stream = s;
-        var type = pickType(), chunks = [];
-        try { rec = type ? new MediaRecorder(s, { mimeType: type }) : new MediaRecorder(s); } catch (e) { rec = new MediaRecorder(s); }
+        var out = boost(s);
+        var type = pickType(), chunks = [], opt = { audioBitsPerSecond: 128000 };
+        if (type) opt.mimeType = type;
+        try { rec = new MediaRecorder(out, opt); } catch (e) { try { rec = new MediaRecorder(out); } catch (e2) { stopBoost(); out = s; rec = new MediaRecorder(s); } }
         type = rec.mimeType || type || "audio/mp4";
         rec.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
         rec.onstop = function () {
           try { stream && stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
           stream = null;
+          stopBoost();
           if (!busy) return;
           var blob = new Blob(chunks, { type: type });
           if (!blob.size) { reset(); say("Nothing was recorded. Try again."); return; }
@@ -3842,12 +3887,12 @@
         };
         rec.start();
         orb.classList.add("is-listening");
-        var left = SECS;
-        say("Listening… " + left);
+        var left = SECS + (tries > 1 ? 2 : 0);
+        if (tries === 1) say("Listening… " + left);
         (function tick() {
           timer = setTimeout(function () {
             left--;
-            if (left > 0) { say("Listening… " + left); tick(); }
+            if (left > 0) { if (!/barely|still/.test(msg.textContent) || left % 3 === 0) say("Listening… " + left + (tries > 1 ? " (try " + tries + " of " + TRIES + ")" : "")); tick(); }
             else { try { rec.stop(); } catch (e) {} }
           }, 1000);
         })();
