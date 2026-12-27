@@ -3973,7 +3973,6 @@
   function get(k, d) { try { var v = G.localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } }
   function put(k, v) { try { G.localStorage.setItem(k, v); } catch (e) {} }
   var GOLD = [[230, 196, 107], [138, 106, 28], [58, 46, 18]];
-  var META = { gold: "#000000", light: "#f2f2f7" };
 
   function hex(c) { return "#" + c.map(function (n) { return ("0" + Math.round(n).toString(16)).slice(-2); }).join(""); }
   function hsl2rgb(h, s, l) {
@@ -4042,9 +4041,10 @@
   }
 
   function setTheme(t) {
+    if (t === "light") { put("emu.mode", "light"); t = "gold"; }
     if (t === "gold") R.removeAttribute("data-theme"); else R.setAttribute("data-theme", t);
     put("emu.theme", t);
-    var m = D.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute("content", META[t] || "#000000");
+    var m = D.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute("content", R.getAttribute("data-mode") === "light" ? "#f2f2f7" : "#000000");
     var btns = D.querySelectorAll("[data-theme-pick]");
     for (var i = 0; i < btns.length; i++) btns[i].setAttribute("aria-pressed", String(btns[i].getAttribute("data-theme-pick") === t));
   }
@@ -4069,5 +4069,186 @@
     fromArt();
   }
   if (D.readyState === "loading") D.addEventListener("DOMContentLoaded", init); else init();
-  G.EMU = G.EMU || {}; G.EMU.theme = { set: setTheme, ambilight: setAmbi };
+  G.EMU = G.EMU || {}; G.EMU.theme = { set: setTheme, ambilight: setAmbi, art: function () { return [R.style.getPropertyValue("--a1")]; } };
+})(window);
+
+/* v7: dark / light / auto mode, solid / glass style, and DJ mode (synthesised FX over the song). */
+(function (G) {
+  "use strict";
+  var D = G.document, R = D.documentElement;
+  function get(k, d) { try { var v = G.localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } }
+  function put(k, v) { try { G.localStorage.setItem(k, v); } catch (e) {} }
+  function press(sel, attr, val) {
+    var b = D.querySelectorAll(sel);
+    for (var i = 0; i < b.length; i++) b[i].setAttribute("aria-pressed", String(b[i].getAttribute(attr) === val));
+  }
+
+  /* ---- mode + style ---- */
+  var mq = G.matchMedia ? G.matchMedia("(prefers-color-scheme: light)") : null;
+  function paintMode() {
+    var m = get("emu.mode", "dark"), light = m === "light" || (m === "auto" && mq && mq.matches);
+    if (light) R.setAttribute("data-mode", "light"); else R.removeAttribute("data-mode");
+    var meta = D.querySelector('meta[name="theme-color"]'); if (meta) meta.setAttribute("content", light ? "#f2f2f7" : "#000000");
+    press("[data-mode-pick]", "data-mode-pick", m);
+  }
+  function setMode(m) { put("emu.mode", m); paintMode(); }
+  function setStyle(s) {
+    if (s === "glass") R.setAttribute("data-style", "glass"); else R.removeAttribute("data-style");
+    put("emu.style", s); press("[data-style-pick]", "data-style-pick", s);
+  }
+
+  /* ---- DJ engine: Web Audio FX layered over the song (works for every source, YouTube included) ---- */
+  var ac = null, bus = null, noiseBuf = null;
+  function ctx() {
+    if (ac) { if (ac.state === "suspended") ac.resume(); return ac; }
+    var AC = G.AudioContext || G.webkitAudioContext; if (!AC) return null;
+    ac = new AC();
+    var comp = ac.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 6;
+    bus = ac.createGain(); bus.gain.value = 0.75; bus.connect(comp); comp.connect(ac.destination);
+    noiseBuf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
+    var d = noiseBuf.getChannelData(0); for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    return ac;
+  }
+  function env(g, t, a, peak, hold, rel) {
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a);
+    g.gain.setValueAtTime(peak, t + a + hold); g.gain.exponentialRampToValueAtTime(0.0001, t + a + hold + rel);
+  }
+  function osc(type, f, t, len, out) { var o = ac.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t); o.connect(out); o.start(t); o.stop(t + len + 0.05); return o; }
+  function noise(t, len, out) { var n = ac.createBufferSource(); n.buffer = noiseBuf; n.loop = true; n.connect(out); n.start(t); n.stop(t + len + 0.05); return n; }
+
+  var Media = null, baseVol = null, duckT = 0;
+  function duck(sec, level) { // dip the song under the effect, then bring it back
+    if (!Media) return;
+    try {
+      if (baseVol === null) baseVol = Media.volume;
+      Media.volume = baseVol * (level || 0.45);
+      clearTimeout(duckT);
+      duckT = setTimeout(function () { try { Media.volume = baseVol; } catch (e) {} baseVol = null; }, sec * 1000);
+    } catch (e) {}
+  }
+
+  var FX = {
+    scratch: function (t) { // vinyl back-and-forth: band-passed noise + pitch sweep
+      var g = ac.createGain(), bp = ac.createBiquadFilter(); bp.type = "bandpass"; bp.Q.value = 6;
+      bp.connect(g); g.connect(bus); noise(t, 0.9, bp);
+      var o = osc("sawtooth", 300, t, 0.9, bp);
+      var moves = [[0, 260, 1400], [0.16, 1400, 300], [0.3, 300, 1800], [0.42, 1800, 250], [0.6, 250, 1200], [0.72, 1200, 200]];
+      g.gain.setValueAtTime(0.0001, t);
+      moves.forEach(function (m) {
+        var s = t + m[0];
+        bp.frequency.setValueAtTime(m[1] * 2, s); bp.frequency.exponentialRampToValueAtTime(m[2] * 2, s + 0.13);
+        o.frequency.setValueAtTime(m[1], s); o.frequency.exponentialRampToValueAtTime(m[2], s + 0.13);
+        g.gain.exponentialRampToValueAtTime(0.9, s + 0.02); g.gain.exponentialRampToValueAtTime(0.05, s + 0.13);
+      });
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.9);
+      return 0.9;
+    },
+    horn: function (t) { // classic air horn: stacked saws, three blasts
+      [0, 0.22, 0.44].forEach(function (s, i) {
+        var len = i === 2 ? 0.55 : 0.16, g = ac.createGain(), lp = ac.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 2600;
+        lp.connect(g); g.connect(bus); env(g, t + s, 0.01, 0.35, len, 0.08);
+        [440, 446, 554, 659].forEach(function (f) { var o = osc("sawtooth", f * 0.98, t + s, len + 0.1, lp); o.frequency.linearRampToValueAtTime(f, t + s + 0.05); });
+      });
+      return 1.1;
+    },
+    siren: function (t) { // reggae / dub siren
+      var g = ac.createGain(); g.connect(bus); env(g, t, 0.03, 0.3, 1.5, 0.3);
+      var o = osc("square", 600, t, 1.9, g), lfo = ac.createOscillator(), lg = ac.createGain();
+      lfo.frequency.value = 5; lg.gain.value = 350; lfo.connect(lg); lg.connect(o.frequency); lfo.start(t); lfo.stop(t + 1.9);
+      o.frequency.linearRampToValueAtTime(900, t + 1.8);
+      return 1.9;
+    },
+    laser: function (t) { // pew pew
+      [0, 0.18, 0.36].forEach(function (s) {
+        var g = ac.createGain(); g.connect(bus); env(g, t + s, 0.005, 0.3, 0.02, 0.15);
+        var o = osc("square", 2400, t + s, 0.2, g); o.frequency.exponentialRampToValueAtTime(120, t + s + 0.18);
+      });
+      return 0.6;
+    },
+    rewind: function (t) { // "pull up!" : tape rewind sweep, and the song jumps back a few seconds
+      var g = ac.createGain(), bp = ac.createBiquadFilter(); bp.type = "bandpass"; bp.Q.value = 3;
+      bp.frequency.setValueAtTime(400, t); bp.frequency.exponentialRampToValueAtTime(5000, t + 0.9);
+      bp.connect(g); g.connect(bus); env(g, t, 0.05, 0.8, 0.7, 0.2); noise(t, 1.0, bp);
+      var o = osc("sawtooth", 120, t, 1.0, bp); o.frequency.exponentialRampToValueAtTime(1800, t + 0.9);
+      setTimeout(function () { try { if (Media && Media.currentTime > 8) Media.currentTime = Media.currentTime - 6; } catch (e) {} }, 950);
+      return 1.0;
+    },
+    drop: function (t) { // riser into a sub boom
+      var g = ac.createGain(), hp = ac.createBiquadFilter(); hp.type = "highpass";
+      hp.frequency.setValueAtTime(200, t); hp.frequency.exponentialRampToValueAtTime(6000, t + 1.2);
+      hp.connect(g); g.connect(bus); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.5, t + 1.2); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.25);
+      noise(t, 1.25, hp);
+      var bg = ac.createGain(); bg.connect(bus); env(bg, t + 1.25, 0.005, 1, 0.1, 0.9);
+      var b = osc("sine", 140, t + 1.25, 1.1, bg); b.frequency.exponentialRampToValueAtTime(38, t + 2.2);
+      return 2.3;
+    }
+  };
+  var lastFx = 0;
+  function play(name) {
+    if (!FX[name] || !ctx()) return;
+    var len = FX[name](ac.currentTime + 0.02);
+    duck(len + 0.15, name === "drop" ? 0.3 : 0.5);
+    lastFx = Date.now();
+    var pad = D.querySelector('[data-fx="' + name + '"]');
+    if (pad) { pad.classList.add("is-hit"); setTimeout(function () { pad.classList.remove("is-hit"); }, 180); }
+    var art = D.getElementById("now-art");
+    if (art) { art.classList.add("x-djbeat"); setTimeout(function () { art.classList.remove("x-djbeat"); }, 160); }
+  }
+
+  /* Auto DJ: an intro at the start of each song, effects every so often, a rewind or scratch near the end. */
+  var djOn = false, level = 2, tmr = 0, songT = 0, ended = false;
+  var POOL = { 1: ["scratch", "laser", "scratch"], 2: ["scratch", "horn", "laser", "siren", "scratch"], 3: ["horn", "siren", "scratch", "laser", "drop", "rewind", "horn"] };
+  var GAP = { 1: [45, 70], 2: [24, 40], 3: [12, 22] };
+  function playing() { var n = D.getElementById("now"); return n && n.classList.contains("is-playing"); }
+  function nextIn() { var g = GAP[level]; return (g[0] + Math.random() * (g[1] - g[0])) * 1000; }
+  function schedule() {
+    clearTimeout(tmr); if (!djOn) return;
+    tmr = setTimeout(function () {
+      if (djOn && playing() && Date.now() - lastFx > 6000) {
+        var dur = 0, ct = 0; try { dur = Media.duration || 0; ct = Media.currentTime || 0; } catch (e) {}
+        var nearEnd = dur > 30 && dur - ct < 20 && !ended;
+        if (nearEnd) { ended = true; play(level >= 2 ? "rewind" : "scratch"); }
+        else { var p = POOL[level]; play(p[Math.floor(Math.random() * p.length)]); }
+      }
+      schedule();
+    }, nextIn());
+  }
+  function onTrack() { // new song starts
+    ended = false;
+    if (!djOn) return;
+    clearTimeout(songT);
+    songT = setTimeout(function () { if (djOn && playing()) play(level === 3 ? "horn" : level === 2 ? "scratch" : "laser"); }, 1500);
+    schedule();
+  }
+  function setDJ(on) {
+    djOn = !!on; put("emu.dj", djOn ? "1" : "0"); R.classList.toggle("x-dj-on", djOn);
+    var t = D.getElementById("x-dj-tog"); if (t) t.checked = djOn;
+    var b = D.getElementById("dj-btn"); if (b) b.setAttribute("aria-pressed", String(djOn));
+    if (djOn) { ctx(); schedule(); } else { clearTimeout(tmr); clearTimeout(songT); }
+  }
+  function setLevel(l) { level = Math.max(1, Math.min(3, +l || 2)); put("emu.djlevel", String(level)); press("[data-dj-level]", "data-dj-level", String(level)); if (djOn) schedule(); }
+
+  function init() {
+    Media = (G.EMU && G.EMU.media) || null;
+    var st = get("emu.mode", null);
+    if (!st && get("emu.theme", "") === "light") { put("emu.mode", "light"); put("emu.theme", "gold"); }
+    paintMode(); setStyle(get("emu.style", "solid"));
+    if (mq) { var f = function () { if (get("emu.mode", "dark") === "auto") paintMode(); }; if (mq.addEventListener) mq.addEventListener("change", f); else if (mq.addListener) mq.addListener(f); }
+    setLevel(get("emu.djlevel", "2")); setDJ(get("emu.dj", "0") === "1");
+    D.addEventListener("click", function (e) {
+      var el = e.target.closest ? e.target : null; if (!el) return;
+      var b;
+      if ((b = el.closest("[data-mode-pick]"))) return setMode(b.getAttribute("data-mode-pick"));
+      if ((b = el.closest("[data-style-pick]"))) return setStyle(b.getAttribute("data-style-pick"));
+      if ((b = el.closest("[data-dj-level]"))) return setLevel(b.getAttribute("data-dj-level"));
+      if ((b = el.closest("[data-fx]"))) return play(b.getAttribute("data-fx"));
+      if (el.closest("#dj-btn")) return setDJ(!djOn);
+    });
+    var tog = D.getElementById("x-dj-tog"); if (tog) tog.addEventListener("change", function () { setDJ(tog.checked); });
+    D.addEventListener("pointerdown", function () { if (djOn) ctx(); }, { passive: true }); // browsers only start sound after a tap
+    var title = D.getElementById("now-title");
+    if (title && G.MutationObserver) new MutationObserver(onTrack).observe(title, { childList: true, characterData: true, subtree: true });
+  }
+  if (D.readyState === "loading") D.addEventListener("DOMContentLoaded", init); else init();
+  G.EMU = G.EMU || {}; G.EMU.dj = { play: play, set: setDJ, level: setLevel }; G.EMU.look = { mode: setMode, style: setStyle };
 })(window);

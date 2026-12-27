@@ -20,7 +20,7 @@
     />
     <link rel="stylesheet" href="hark.css" />
     <link rel="stylesheet" href="hark-hero.css" />
-    <script>try{var t=localStorage.getItem("emu.theme");if(t&&t!=="gold")document.documentElement.setAttribute("data-theme",t);if(localStorage.getItem("emu.ambi")!=="0")document.documentElement.classList.add("x-ambi-on")}catch(e){document.documentElement.classList.add("x-ambi-on")}</script>
+    <script>(function(){var R=document.documentElement,g=function(k){try{return localStorage.getItem(k)}catch(e){return null}};var t=g("emu.theme"),m=g("emu.mode")||(t==="light"?"light":"dark");if(t==="light")t="gold";if(m==="auto")m=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";if(m==="light")R.setAttribute("data-mode","light");if(t&&t!=="gold")R.setAttribute("data-theme",t);if(g("emu.style")==="glass")R.setAttribute("data-style","glass");if(g("emu.ambi")!=="0")R.classList.add("x-ambi-on");if(g("emu.dj")==="1")R.classList.add("x-dj-on")})()</script>
     <style>
       :root {
         --gold: #e6c46b;
@@ -441,15 +441,40 @@
       html[data-theme="ocean"] { --gold: #4fb3ff; --gold-rgb: 79, 179, 255; }
       html[data-theme="violet"] { --gold: #b48cff; --gold-rgb: 180, 140, 255; }
       html[data-theme="auto"] { --gold: var(--a1); --gold-rgb: var(--a1-rgb, 230, 196, 107); }
-      html[data-theme="light"] { --gold: #9a7414; --gold-rgb: 154, 116, 20; --ink: #f2f2f7; --panel: #fff; --panel-2: #e5e5ea; --line: rgba(0, 0, 0, 0.12); --fill-tertiary: #fff; --text-primary: #000; --text-secondary: #6e6e73; --x-glass: rgba(242, 242, 247, 0.8); color-scheme: light; }
-      html[data-theme="light"] .x-tabs { background: rgba(248, 248, 250, 0.82); }
-      html[data-theme="light"] .x-player { background: rgba(255, 255, 255, 0.8); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15); }
-      html[data-theme="light"] .x-player .x-icon { color: #111; }
-      html[data-theme="light"] .x-player .x-meta #mini-artist { color: #6e6e73; }
-      html[data-theme="light"] #install-btn .x-logo__badge, html[data-theme="light"] #x-top #install-btn.x-logo { background: #fff; }
-      html[data-theme="light"] .x-sheet > div { background: #fff; color: #000; }
-      html[data-theme="light"] :is(.x-seg__set button, .x-search input, .x-card b, .x-meta b, .x-idres b, .x-album__title, .x-menu__row, .x-act, .x-artist-chip, .x-msg--bot, .x-idhist button) { color: #000; }
-      html[data-theme="light"] .x-now .x-meta b { color: #fff; }
+      html[data-mode="light"] { --ink: #f2f2f7; --panel: #fff; --panel-2: #e5e5ea; --line: rgba(0, 0, 0, 0.12); --fill-tertiary: #fff; --text-primary: #000; --text-secondary: #6e6e73; --x-glass: rgba(242, 242, 247, 0.8); color-scheme: light; }
+      html[data-mode="light"] .x-tabs { background: rgba(248, 248, 250, 0.82); }
+      html[data-mode="light"] .x-player { background: rgba(255, 255, 255, 0.8); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15); }
+      html[data-mode="light"] .x-player .x-icon { color: #111; }
+      html[data-mode="light"] .x-player .x-meta #mini-artist { color: #6e6e73; }
+      html[data-mode="light"] #install-btn .x-logo__badge, html[data-mode="light"] #x-top #install-btn.x-logo { background: #fff; }
+      html[data-mode="light"] .x-sheet > div { background: #fff; color: #000; }
+      html[data-mode="light"] :is(.x-seg__set button, .x-search input, .x-card b, .x-meta b, .x-idres b, .x-album__title, .x-menu__row, .x-act, .x-artist-chip, .x-msg--bot, .x-idhist button) { color: #000; }
+      html[data-mode="light"] .x-now .x-meta b { color: #fff; }
+      html[data-mode="light"]:not([data-theme]) { --gold: #9a7414; --gold-rgb: 154, 116, 20; }
+      html[data-mode="light"][data-theme="emerald"] { --gold: #0f8a5a; --gold-rgb: 15, 138, 90; }
+      html[data-mode="light"][data-theme="ruby"] { --gold: #c8234a; --gold-rgb: 200, 35, 74; }
+      html[data-mode="light"][data-theme="ocean"] { --gold: #0a6fc2; --gold-rgb: 10, 111, 194; }
+      html[data-mode="light"][data-theme="violet"] { --gold: #6b3fd4; --gold-rgb: 107, 63, 212; }
+      html[data-mode="light"] .x-seg__set { background: #e5e5ea; }
+      html[data-mode="light"] .x-seg__set button[aria-pressed="true"] { background: #fff; }
+      html[data-mode="light"] .x-search { background: #e5e5ea; }
+      html[data-mode="light"] .x-sheet .x-seg__set button { color: #000; }
+      /* glass style */
+      html[data-style="glass"] { --panel: rgba(255, 255, 255, 0.07); --panel-2: rgba(255, 255, 255, 0.12); --line: rgba(255, 255, 255, 0.16); --x-glass: rgba(10, 10, 14, 0.45); }
+      html[data-style="glass"][data-mode="light"] { --panel: rgba(255, 255, 255, 0.55); --panel-2: rgba(255, 255, 255, 0.7); --line: rgba(255, 255, 255, 0.7); --x-glass: rgba(255, 255, 255, 0.45); }
+      html[data-style="glass"] body::before { content: ""; position: fixed; inset: -10%; z-index: -1; pointer-events: none; background: radial-gradient(40% 35% at 15% 20%, rgba(var(--gold-rgb), 0.35), transparent 70%), radial-gradient(45% 40% at 85% 35%, rgba(var(--a2-rgb, 138, 106, 28), 0.35), transparent 70%), radial-gradient(50% 45% at 40% 90%, rgba(var(--a3-rgb, 58, 46, 18), 0.4), transparent 70%); filter: blur(30px); }
+      html[data-style="glass"] :is(.x-panel, .x-sheet > div, .x-search, .x-seg__set, .x-player, .x-row, .x-radiohero) { background-color: var(--panel); backdrop-filter: blur(22px) saturate(170%); -webkit-backdrop-filter: blur(22px) saturate(170%); border-color: var(--line); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12); }
+      html[data-style="glass"] .x-tabs { background: var(--x-glass); }
+      html[data-style="glass"] .x-sheet { background: rgba(0, 0, 0, 0.35); }
+      /* DJ mode */
+      .x-djpad { display: none; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+      html.x-dj-on .x-djpad { display: grid; }
+      .x-djpad button { min-height: 44px; border: 1px solid rgba(var(--gold-rgb), 0.45); border-radius: 12px; background: rgba(var(--gold-rgb), 0.1); color: #fff; font: 700 13px/1 var(--sans); letter-spacing: 0.03em; cursor: pointer; transition: transform 120ms ease, background 120ms ease; }
+      .x-djpad button:active, .x-djpad button.is-hit { transform: scale(0.94); background: rgba(var(--gold-rgb), 0.45); }
+      .x-djtag { display: none; align-self: center; padding: 3px 10px; border-radius: 999px; background: var(--gold); color: #000; font: 800 11px/1.2 var(--sans); letter-spacing: 0.12em; }
+      html.x-dj-on .x-djtag { display: inline-block; }
+      html.x-dj-on .x-now #now-art.x-djbeat { transform: scale(1.02); transition-duration: 90ms; }
+      .x-now__bar button#dj-btn { font: 800 12px/1 var(--sans); letter-spacing: 0.04em; }
       .x-ambi { position: absolute; inset: -20%; pointer-events: none; opacity: 0; transition: opacity 600ms ease; filter: blur(70px) saturate(140%); }
       .x-ambi i { position: absolute; width: 60%; height: 60%; border-radius: 50%; opacity: 0.75; transition: background 900ms ease; animation: x-ambi 14s ease-in-out infinite alternate; }
       .x-ambi i:nth-child(1) { left: 5%; top: 10%; background: var(--a1); }
@@ -728,6 +753,7 @@
         </div>
         <div class="x-now__head">
           <div>
+            <span class="x-djtag" aria-hidden="true">DJ MODE</span>
             <h2 id="now-title">Nothing playing</h2>
             <p class="x-artist" id="now-artist"></p>
             <p class="x-prevline" id="now-prev" hidden></p>
@@ -748,7 +774,12 @@
           <input class="x-range" id="vol" type="range" min="0" max="100" value="100" aria-label="Volume" style="--p:100%" />
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor" stroke="none"></path><path d="M16 8.5a5 5 0 0 1 0 7M19 5.5a9 9 0 0 1 0 13"></path></svg>
         </div>
+        <div class="x-djpad" id="dj-pad" role="group" aria-label="DJ effects">
+          <button type="button" data-fx="scratch">SCRATCH</button><button type="button" data-fx="horn">AIR HORN</button><button type="button" data-fx="siren">SIREN</button>
+          <button type="button" data-fx="laser">LASER</button><button type="button" data-fx="rewind">REWIND</button><button type="button" data-fx="drop">DROP</button>
+        </div>
         <div class="x-now__bar">
+          <button type="button" id="dj-btn" aria-pressed="false" aria-label="DJ mode">DJ</button>
           <button type="button" id="lyr-btn" aria-pressed="false" aria-label="Lyrics"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H10l-4 4v-4H4z"></path><path d="M8 9.5h8M8 12.5h5" stroke-linecap="round"></path></svg></button>
           <button type="button" id="shuffle" aria-pressed="false" aria-label="Shuffle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h3.5c4 0 6 10 10 10H21M3 17h3.5c1.7 0 3-1.8 4.2-4M13.3 11c1.2-2.2 2.5-4 3.7-4H21M18.5 4.5 21 7l-2.5 2.5M18.5 14.5 21 17l-2.5 2.5"></path></svg></button>
           <button type="button" id="repeat" aria-pressed="false" aria-label="Repeat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11V9a2 2 0 0 1 2-2h13M16 4l3 3-3 3M20 13v2a2 2 0 0 1-2 2H5M8 20l-3-3 3-3"></path></svg></button>
@@ -849,16 +880,29 @@
         </div>
         <fieldset>
           <legend>Appearance</legend>
+          <div class="x-src__field"><span class="x-file">Mode</span>
+            <div class="x-seg__set" role="group" aria-label="Mode"><button type="button" data-mode-pick="dark">Dark</button><button type="button" data-mode-pick="light">Light</button><button type="button" data-mode-pick="auto">Auto</button></div>
+          </div>
+          <div class="x-src__field"><span class="x-file">Style</span>
+            <div class="x-seg__set" role="group" aria-label="Style"><button type="button" data-style-pick="solid">Solid</button><button type="button" data-style-pick="glass">Glass</button></div>
+          </div>
+          <span class="x-file">Colour</span>
           <div class="x-themes" id="x-themes" role="group" aria-label="Colour theme">
             <button class="x-swatch" type="button" data-theme-pick="gold"><span style="background:#e6c46b"></span>Gold</button>
             <button class="x-swatch" type="button" data-theme-pick="auto"><span style="background:conic-gradient(#ff5c7a,#e6c46b,#3ddc97,#4fb3ff,#b48cff,#ff5c7a)"></span>Ambilight</button>
-            <button class="x-swatch" type="button" data-theme-pick="light"><span style="background:linear-gradient(135deg,#fff 50%,#9a7414 50%)"></span>Light</button>
             <button class="x-swatch" type="button" data-theme-pick="emerald"><span style="background:#3ddc97"></span>Emerald</button>
             <button class="x-swatch" type="button" data-theme-pick="ruby"><span style="background:#ff5c7a"></span>Ruby</button>
             <button class="x-swatch" type="button" data-theme-pick="ocean"><span style="background:#4fb3ff"></span>Ocean</button>
             <button class="x-swatch" type="button" data-theme-pick="violet"><span style="background:#b48cff"></span>Violet</button>
           </div>
           <label class="x-src__tog"><span>Ambilight glow<small>Soft moving light from the song's artwork</small></span><input type="checkbox" role="switch" id="x-ambi-tog" checked /></label>
+        </fieldset>
+        <fieldset>
+          <legend>DJ mode</legend>
+          <label class="x-src__tog"><span>Auto DJ<small>Adds scratches, horns, sirens, rewinds and drops while songs play</small></span><input type="checkbox" role="switch" id="x-dj-tog" /></label>
+          <div class="x-src__field"><span class="x-file">How wild</span>
+            <div class="x-seg__set" role="group" aria-label="DJ intensity"><button type="button" data-dj-level="1">Chill</button><button type="button" data-dj-level="2">Club</button><button type="button" data-dj-level="3">Party</button></div>
+          </div>
         </fieldset>
         <fieldset>
           <legend>Use these sources</legend>
@@ -903,6 +947,6 @@
 
     <audio id="audio" preload="metadata"></audio>
     <script src="hark.js"></script>
-    <script src="app.js?v=6"></script>
+    <script src="app.js?v=7"></script>
   </body>
 </html>
