@@ -3965,3 +3965,109 @@
   };
   Object.keys(api).forEach(function (k) { EMU[k] = api[k]; });
 })(window);
+
+/* v6: colour themes + ambilight (colours from the current track's artwork). */
+(function (G) {
+  "use strict";
+  var D = G.document, R = D.documentElement;
+  function get(k, d) { try { var v = G.localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } }
+  function put(k, v) { try { G.localStorage.setItem(k, v); } catch (e) {} }
+  var GOLD = [[230, 196, 107], [138, 106, 28], [58, 46, 18]];
+  var META = { gold: "#000000", light: "#f2f2f7" };
+
+  function hex(c) { return "#" + c.map(function (n) { return ("0" + Math.round(n).toString(16)).slice(-2); }).join(""); }
+  function hsl2rgb(h, s, l) {
+    var a = s * Math.min(l, 1 - l);
+    function f(n) { var k = (n + h / 30) % 12; return 255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1))); }
+    return [f(0), f(8), f(4)];
+  }
+  function lift(c) { // keep the accent bright enough to read on black
+    var m = Math.max(c[0], c[1], c[2]);
+    if (m < 150) { var k = 150 / Math.max(m, 1); c = c.map(function (n) { return Math.min(255, n * k); }); }
+    return c;
+  }
+  function apply(p) {
+    var s = R.style;
+    ["a1", "a2", "a3"].forEach(function (n, i) {
+      s.setProperty("--" + n, hex(p[i]));
+      s.setProperty("--" + n + "-rgb", p[i].map(Math.round).join(", "));
+    });
+  }
+  function hashPal(str) { // fallback when the artwork can't be read (CORS)
+    var h = 0; for (var i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) >>> 0;
+    var b = h % 360;
+    return [hsl2rgb(b, 0.75, 0.6), hsl2rgb((b + 40) % 360, 0.7, 0.45), hsl2rgb((b + 200) % 360, 0.6, 0.35)];
+  }
+  function extract(img) {
+    var c = D.createElement("canvas"); c.width = c.height = 24;
+    var x = c.getContext("2d", { willReadFrequently: true });
+    x.drawImage(img, 0, 0, 24, 24);
+    var d = x.getImageData(0, 0, 24, 24).data, buckets = {};
+    for (var i = 0; i < d.length; i += 4) {
+      var r = d[i], g = d[i + 1], b = d[i + 2], mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+      if (d[i + 3] < 128 || mx < 28) continue;
+      var sat = mx ? (mx - mn) / mx : 0, key = (r >> 5) + "," + (g >> 5) + "," + (b >> 5);
+      var o = buckets[key] || (buckets[key] = { n: 0, w: 0, r: 0, g: 0, b: 0 });
+      var w = 1 + sat * 3; o.n++; o.w += w; o.r += r; o.g += g; o.b += b;
+    }
+    var list = Object.keys(buckets).map(function (k) { var o = buckets[k]; return { w: o.w, c: [o.r / o.n, o.g / o.n, o.b / o.n] }; })
+      .sort(function (a, b) { return b.w - a.w; });
+    var out = [];
+    list.forEach(function (it) {
+      if (out.length >= 3) return;
+      var far = out.every(function (c) { return Math.abs(c[0] - it.c[0]) + Math.abs(c[1] - it.c[1]) + Math.abs(c[2] - it.c[2]) > 70; });
+      if (far) out.push(it.c);
+    });
+    if (!out.length) return null;
+    while (out.length < 3) out.push(out[out.length - 1].map(function (n) { return n * 0.6; }));
+    out[0] = lift(out[0]);
+    return out;
+  }
+  var last = "", seq = 0;
+  function fromArt() {
+    var el = D.getElementById("now-art"); if (!el) return;
+    var src = el.currentSrc || el.src || "";
+    if (src === last) return; last = src;
+    var title = (D.getElementById("now-title") || D.getElementById("mini-title") || {}).textContent || src;
+    if (!src || el.classList.contains("x-fallback") || /logo\./.test(src)) { apply(GOLD); return; }
+    var my = ++seq, im = new Image();
+    im.crossOrigin = "anonymous"; im.decoding = "async";
+    im.onload = function () {
+      if (my !== seq) return;
+      var p = null; try { p = extract(im); } catch (e) { p = null; }
+      apply(p || hashPal(title));
+    };
+    im.onerror = function () { if (my === seq) apply(hashPal(title)); };
+    im.src = src;
+  }
+
+  function setTheme(t) {
+    if (t === "gold") R.removeAttribute("data-theme"); else R.setAttribute("data-theme", t);
+    put("emu.theme", t);
+    var m = D.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute("content", META[t] || "#000000");
+    var btns = D.querySelectorAll("[data-theme-pick]");
+    for (var i = 0; i < btns.length; i++) btns[i].setAttribute("aria-pressed", String(btns[i].getAttribute("data-theme-pick") === t));
+  }
+  function setAmbi(on) { R.classList.toggle("x-ambi-on", on); put("emu.ambi", on ? "1" : "0"); }
+
+  function init() {
+    apply(GOLD);
+    setTheme(get("emu.theme", "gold"));
+    var tog = D.getElementById("x-ambi-tog"), on = get("emu.ambi", "1") !== "0";
+    setAmbi(on); if (tog) { tog.checked = on; tog.addEventListener("change", function () { setAmbi(tog.checked); }); }
+    D.addEventListener("click", function (e) {
+      var b = e.target.closest && e.target.closest("[data-theme-pick]");
+      if (b) setTheme(b.getAttribute("data-theme-pick"));
+    });
+    var art = D.getElementById("now-art"), now = D.getElementById("now");
+    if (art && G.MutationObserver) new MutationObserver(fromArt).observe(art, { attributes: true, attributeFilter: ["src", "class"] });
+    if (art) art.addEventListener("load", fromArt);
+    if (now && G.MutationObserver) {
+      var sync = function () { R.classList.toggle("x-playing", now.classList.contains("is-playing")); };
+      new MutationObserver(sync).observe(now, { attributes: true, attributeFilter: ["class"] }); sync();
+    }
+    fromArt();
+  }
+  if (D.readyState === "loading") D.addEventListener("DOMContentLoaded", init); else init();
+  G.EMU = G.EMU || {}; G.EMU.theme = { set: setTheme, ambilight: setAmbi };
+})(window);

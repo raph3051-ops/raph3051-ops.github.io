@@ -20,9 +20,12 @@
     />
     <link rel="stylesheet" href="hark.css" />
     <link rel="stylesheet" href="hark-hero.css" />
+    <script>try{var t=localStorage.getItem("emu.theme");if(t&&t!=="gold")document.documentElement.setAttribute("data-theme",t);if(localStorage.getItem("emu.ambi")!=="0")document.documentElement.classList.add("x-ambi-on")}catch(e){document.documentElement.classList.add("x-ambi-on")}</script>
     <style>
       :root {
         --gold: #e6c46b;
+        --gold-rgb: 230, 196, 107;
+        --a1: #e6c46b; --a2: #8a6a1c; --a3: #3a2e12;
         --ink: #000;
         --panel: #1c1c1e;
         --panel-2: #2c2c2e;
@@ -49,7 +52,7 @@
       #x-top #install-btn.x-logo { display: inline-flex; align-items: center; justify-content: center; width: auto; min-width: 96px; height: var(--tap); padding: 3px; border-radius: 10px; border: 1px solid var(--line); background: linear-gradient(180deg, #1f1f21, #121213); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 1px 3px rgba(0, 0, 0, 0.5); color: var(--gold); -webkit-tap-highlight-color: transparent; transition: transform var(--dur-quick) var(--ease-out); }
       #x-top #install-btn.x-logo:active { transform: scale(0.96); }
       #x-top #install-btn.x-logo:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
-      #install-btn .x-logo__badge { display: flex; align-items: center; gap: 6px; height: 100%; padding: 0 10px 0 3px; border-radius: 7px; border: 1.5px solid var(--gold); background: linear-gradient(135deg, #2a210c, #050505 70%); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.6), 0 0 6px rgba(230, 196, 107, 0.18); }
+      #install-btn .x-logo__badge { display: flex; align-items: center; gap: 6px; height: 100%; padding: 0 10px 0 3px; border-radius: 7px; border: 1.5px solid var(--gold); background: linear-gradient(135deg, #2a210c, #050505 70%); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.6), 0 0 6px rgba(var(--gold-rgb), 0.18); }
       #x-top #install-btn img { flex: none; width: 30px; height: 30px; border: 0; border-radius: 5px; object-fit: contain; background: #000; }
       #install-btn .x-logo__word { font: 700 13px/1 var(--sans); letter-spacing: 0.06em; white-space: nowrap; color: var(--gold); }
       /* gold dust background */
@@ -74,7 +77,7 @@
       .x-tile:nth-child(6n + 4) { background: linear-gradient(140deg, #2f9e6e, #133d33); }
       .x-tile:nth-child(6n + 5) { background: linear-gradient(140deg, #8e5bd8, #2e1a52); }
       .x-tile:nth-child(6n + 6) { background: linear-gradient(140deg, #d6457f, #4b1236); }
-      img.x-fallback { object-fit: contain; padding: 24%; background: radial-gradient(circle at 30% 20%, rgba(230, 196, 107, 0.45), transparent 62%), linear-gradient(145deg, #3a2e12, #000 70%); }
+      img.x-fallback { object-fit: contain; padding: 24%; background: radial-gradient(circle at 30% 20%, rgba(var(--gold-rgb), 0.45), transparent 62%), linear-gradient(145deg, #3a2e12, #000 70%); }
       .x-ghost { margin-left: auto; min-height: var(--tap); padding: 0 14px; border-radius: var(--r-pill); border: 1px solid var(--gold); background: transparent; color: var(--gold); font: var(--type-tag); cursor: pointer; }
       .x-view { display: none; flex-direction: column; gap: 14px; }
       .x-view.is-on { display: flex; }
@@ -92,7 +95,7 @@
       .x-search svg { flex: none; width: 18px; height: 18px; }
       .x-search input { flex: 1; min-width: 0; min-height: var(--tap); border: 0; background: none; color: #fff; font: 400 17px/1.2 var(--sans); outline: none; }
       .x-search input::placeholder { color: var(--text-secondary); }
-      .x-search:focus-within { box-shadow: 0 0 0 2px rgba(230, 196, 107, 0.6); }
+      .x-search:focus-within { box-shadow: 0 0 0 2px rgba(var(--gold-rgb), 0.6); }
       .x-tag { align-self: flex-start; font: var(--type-tag); font-style: normal; padding: 2px 8px; border-radius: var(--r-pill); border: 1px solid var(--line); color: var(--text-secondary); }
       .x-input { flex: 1; min-width: 0; min-height: var(--tap); padding: 0 14px; border-radius: var(--r-pill); border: 1px solid var(--line); background: var(--panel); color: var(--text-primary); font: var(--type-body); }
       .x-input::placeholder { color: var(--text-secondary); }
@@ -162,7 +165,7 @@
       .x-now__bar { display: flex; justify-content: space-around; }
       .x-now__bar button { width: var(--tap); height: var(--tap); border: 0; border-radius: 50%; background: none; color: rgba(255, 255, 255, 0.65); display: grid; place-items: center; cursor: pointer; }
       .x-now__bar svg { width: 22px; height: 22px; }
-      .x-now__bar button[aria-pressed="true"] { color: var(--gold); background: rgba(230, 196, 107, 0.16); }
+      .x-now__bar button[aria-pressed="true"] { color: var(--gold); background: rgba(var(--gold-rgb), 0.16); }
       .x-now .x-note { text-align: center; color: rgba(255, 255, 255, 0.6); }
       .x-now .x-note:empty { display: none; }
       /* identify a song */
@@ -305,7 +308,7 @@
       #view-search[data-xf="artists"] :is(#x-res-albums, #search-songs, #search-more, #search-grid, #albums-head, #more-btn, #tracks) { display: none !important; }
       .x-tr { display: flex; align-items: center; gap: 14px; padding: 14px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); }
       .x-tr img, .x-tr i, .x-artist-chip img { flex: none; width: 76px; height: 76px; border-radius: 50%; object-fit: cover; background: var(--panel-2); }
-      .x-tr i { display: grid; place-items: center; border: 1px solid rgba(230, 196, 107, 0.45); background: linear-gradient(145deg, #3a2e12, #0b0b0b 75%); color: var(--gold); font: 700 26px/1 var(--sans); font-style: normal; }
+      .x-tr i { display: grid; place-items: center; border: 1px solid rgba(var(--gold-rgb), 0.45); background: linear-gradient(145deg, #3a2e12, #0b0b0b 75%); color: var(--gold); font: 700 26px/1 var(--sans); font-style: normal; }
       .x-tr > button.x-meta { flex: 1; min-width: 0; text-align: left; background: none; border: 0; color: inherit; padding: 0; cursor: pointer; }
       .x-tr .x-meta b { display: block; font: var(--weight-bold) 20px/1.25 var(--sans); }
       .x-top__play { flex: none; display: grid; place-items: center; width: var(--tap); height: var(--tap); border: 0; border-radius: 50%; background: var(--gold); color: #000; cursor: pointer; }
@@ -330,7 +333,7 @@
       .x-gh-artists { gap: 14px; }
       .x-artist-chip { flex: none; width: 84px; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 0; border: 0; background: none; color: #fff; font: 400 13px/1.25 var(--sans); text-align: center; cursor: pointer; scroll-snap-align: start; transition: transform var(--dur-quick) var(--ease-out); }
       .x-artist-chip:active { transform: scale(0.95); }
-      .x-artist-chip i { display: grid; place-items: center; width: 76px; height: 76px; border-radius: 50%; border: 1px solid rgba(230, 196, 107, 0.45); background: radial-gradient(circle at 30% 20%, rgba(230, 196, 107, 0.5), transparent 65%), linear-gradient(145deg, #3a2e12, #0b0b0b 75%); color: var(--gold); font: 700 24px/1 var(--sans); font-style: normal; letter-spacing: 0.02em; }
+      .x-artist-chip i { display: grid; place-items: center; width: 76px; height: 76px; border-radius: 50%; border: 1px solid rgba(var(--gold-rgb), 0.45); background: radial-gradient(circle at 30% 20%, rgba(var(--gold-rgb), 0.5), transparent 65%), linear-gradient(145deg, #3a2e12, #0b0b0b 75%); color: var(--gold); font: 700 24px/1 var(--sans); font-style: normal; letter-spacing: 0.02em; }
       .x-artist-chip span { width: 100%; overflow-wrap: anywhere; white-space: normal; }
       /* source badge, song rows */
       .x-badge { display: inline-block; margin-right: 6px; padding: 1px 5px; border: 1px solid var(--gold); border-radius: 4px; color: var(--gold); font: 700 12px/1.2 var(--sans); letter-spacing: 0.04em; text-transform: uppercase; vertical-align: 1px; }
@@ -368,7 +371,7 @@
       .x-bot__chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin-inline: -14px; padding-inline: 14px; }
       .x-bot__chips::-webkit-scrollbar { display: none; }
       .x-bot__chips:empty { display: none; }
-      .x-bot__chips .x-chip { flex: none; border-color: rgba(230, 196, 107, 0.5); color: var(--gold); }
+      .x-bot__chips .x-chip { flex: none; border-color: rgba(var(--gold-rgb), 0.5); color: var(--gold); }
       .x-bot__form { display: flex; gap: 6px; align-items: center; }
       .x-bot__form .x-icon svg { width: 22px; height: 22px; }
       .x-bot__form .x-icon.is-on { background: var(--gold); color: #0b0b0b; }
@@ -425,13 +428,48 @@
       .x-rchips button { flex: none; min-height: var(--tap); padding: 0 14px; border-radius: var(--r-pill); border: 1px solid var(--line); background: var(--panel); color: var(--text-primary); font: var(--type-tag); cursor: pointer; }
       .x-rchips button[aria-pressed="true"] { background: var(--gold); border-color: var(--gold); color: #000; }
       /* Browse → Live Radio: the card that opens the radio view */
-      .x-radiohero { position: relative; display: flex; align-items: center; gap: 14px; width: 100%; min-height: 88px; padding: 16px; border: 1px solid rgba(230, 196, 107, 0.45); border-radius: 12px; background: radial-gradient(circle at 88% 15%, rgba(230, 196, 107, 0.4), transparent 60%), linear-gradient(140deg, #3a2e12, #0b0b0b 75%); color: #fff; text-align: left; cursor: pointer; transition: transform var(--dur-quick) var(--ease-out); }
+      .x-radiohero { position: relative; display: flex; align-items: center; gap: 14px; width: 100%; min-height: 88px; padding: 16px; border: 1px solid rgba(var(--gold-rgb), 0.45); border-radius: 12px; background: radial-gradient(circle at 88% 15%, rgba(var(--gold-rgb), 0.4), transparent 60%), linear-gradient(140deg, #3a2e12, #0b0b0b 75%); color: #fff; text-align: left; cursor: pointer; transition: transform var(--dur-quick) var(--ease-out); }
       .x-radiohero:active { transform: scale(0.98); }
       .x-radiohero > svg { flex: none; width: 40px; height: 40px; color: var(--gold); }
       .x-radiohero__txt { flex: 1; min-width: 0; }
       .x-radiohero__txt b { display: block; font: 700 20px/1.2 var(--sans); }
       .x-radiohero__txt span { display: block; margin-top: 2px; font: var(--type-caption); color: rgba(255, 255, 255, 0.72); }
       .x-radiohero .x-badge { flex: none; margin: 0; }
+      /* v6: colour themes + ambilight */
+      html[data-theme="emerald"] { --gold: #3ddc97; --gold-rgb: 61, 220, 151; }
+      html[data-theme="ruby"] { --gold: #ff5c7a; --gold-rgb: 255, 92, 122; }
+      html[data-theme="ocean"] { --gold: #4fb3ff; --gold-rgb: 79, 179, 255; }
+      html[data-theme="violet"] { --gold: #b48cff; --gold-rgb: 180, 140, 255; }
+      html[data-theme="auto"] { --gold: var(--a1); --gold-rgb: var(--a1-rgb, 230, 196, 107); }
+      html[data-theme="light"] { --gold: #9a7414; --gold-rgb: 154, 116, 20; --ink: #f2f2f7; --panel: #fff; --panel-2: #e5e5ea; --line: rgba(0, 0, 0, 0.12); --fill-tertiary: #fff; --text-primary: #000; --text-secondary: #6e6e73; --x-glass: rgba(242, 242, 247, 0.8); color-scheme: light; }
+      html[data-theme="light"] .x-tabs { background: rgba(248, 248, 250, 0.82); }
+      html[data-theme="light"] .x-player { background: rgba(255, 255, 255, 0.8); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15); }
+      html[data-theme="light"] .x-player .x-icon { color: #111; }
+      html[data-theme="light"] .x-player .x-meta #mini-artist { color: #6e6e73; }
+      html[data-theme="light"] #install-btn .x-logo__badge, html[data-theme="light"] #x-top #install-btn.x-logo { background: #fff; }
+      html[data-theme="light"] .x-sheet > div { background: #fff; color: #000; }
+      html[data-theme="light"] :is(.x-seg__set button, .x-search input, .x-card b, .x-meta b, .x-idres b, .x-album__title, .x-menu__row, .x-act, .x-artist-chip, .x-msg--bot, .x-idhist button) { color: #000; }
+      html[data-theme="light"] .x-now .x-meta b { color: #fff; }
+      .x-ambi { position: absolute; inset: -20%; pointer-events: none; opacity: 0; transition: opacity 600ms ease; filter: blur(70px) saturate(140%); }
+      .x-ambi i { position: absolute; width: 60%; height: 60%; border-radius: 50%; opacity: 0.75; transition: background 900ms ease; animation: x-ambi 14s ease-in-out infinite alternate; }
+      .x-ambi i:nth-child(1) { left: 5%; top: 10%; background: var(--a1); }
+      .x-ambi i:nth-child(2) { right: 5%; top: 30%; background: var(--a2); animation-duration: 18s; animation-delay: -6s; }
+      .x-ambi i:nth-child(3) { left: 25%; bottom: 5%; background: var(--a3); animation-duration: 22s; animation-delay: -11s; }
+      @keyframes x-ambi { 0% { transform: translate(0, 0) scale(1); } 50% { transform: translate(8%, -6%) scale(1.15); } 100% { transform: translate(-6%, 8%) scale(0.95); } }
+      html.x-ambi-on .x-now .x-ambi { opacity: 0.85; }
+      html.x-ambi-on.x-playing .x-now .x-ambi i { animation-play-state: running; }
+      html.x-ambi-on:not(.x-playing) .x-ambi i { animation-play-state: paused; }
+      .x-player { transition: box-shadow 900ms ease; }
+      html.x-ambi-on .x-player { box-shadow: 0 0 22px 1px rgba(var(--a1-rgb, 230, 196, 107), 0.45), -14px 4px 26px -6px rgba(var(--a2-rgb, 138, 106, 28), 0.45), 14px 4px 26px -6px rgba(var(--a3-rgb, 58, 46, 18), 0.45), 0 8px 24px rgba(0, 0, 0, 0.35); animation: x-ambi-pulse 4s ease-in-out infinite alternate; }
+      html.x-ambi-on:not(.x-playing) .x-player { animation-play-state: paused; }
+      @keyframes x-ambi-pulse { from { filter: brightness(1); } to { filter: brightness(1.06) saturate(1.1); } }
+      @media (prefers-reduced-motion: reduce) { .x-ambi i, html.x-ambi-on .x-player { animation: none !important; } }
+      .x-themes { display: flex; flex-wrap: wrap; gap: 10px; padding: 6px 0 4px; }
+      .x-swatch { display: flex; flex-direction: column; align-items: center; gap: 5px; width: 62px; padding: 0; border: 0; background: none; color: var(--text-secondary); font: 500 12px/1.2 var(--sans); cursor: pointer; }
+      .x-swatch span { width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--line); box-shadow: inset 0 0 0 3px var(--ink); }
+      .x-swatch[aria-pressed="true"] { color: var(--text-primary); }
+      .x-swatch[aria-pressed="true"] span { border-color: var(--gold); }
+      .x-swatch:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; border-radius: 8px; }
     </style>
   </head>
   <body>
@@ -663,6 +701,7 @@
     <!-- Now playing -->
     <div class="x-now" id="now" role="dialog" aria-label="Now playing" aria-modal="true">
       <img class="x-now__bg" id="now-bg" data-logo alt="" aria-hidden="true" />
+      <div class="x-ambi" id="now-ambi" aria-hidden="true"><i></i><i></i><i></i></div>
       <div class="x-now__inner" id="now-inner">
         <button class="x-grab" type="button" id="now-close" aria-label="Close Now Playing"><span></span></button>
         <div class="x-ytslot" id="yt-slot" aria-hidden="true"></div>
@@ -809,6 +848,19 @@
           <p>Identify works without it for a few songs a day. For more, get a token at <a class="link" href="https://dashboard.audd.io" rel="noopener" target="_blank">dashboard.audd.io</a></p>
         </div>
         <fieldset>
+          <legend>Appearance</legend>
+          <div class="x-themes" id="x-themes" role="group" aria-label="Colour theme">
+            <button class="x-swatch" type="button" data-theme-pick="gold"><span style="background:#e6c46b"></span>Gold</button>
+            <button class="x-swatch" type="button" data-theme-pick="auto"><span style="background:conic-gradient(#ff5c7a,#e6c46b,#3ddc97,#4fb3ff,#b48cff,#ff5c7a)"></span>Ambilight</button>
+            <button class="x-swatch" type="button" data-theme-pick="light"><span style="background:linear-gradient(135deg,#fff 50%,#9a7414 50%)"></span>Light</button>
+            <button class="x-swatch" type="button" data-theme-pick="emerald"><span style="background:#3ddc97"></span>Emerald</button>
+            <button class="x-swatch" type="button" data-theme-pick="ruby"><span style="background:#ff5c7a"></span>Ruby</button>
+            <button class="x-swatch" type="button" data-theme-pick="ocean"><span style="background:#4fb3ff"></span>Ocean</button>
+            <button class="x-swatch" type="button" data-theme-pick="violet"><span style="background:#b48cff"></span>Violet</button>
+          </div>
+          <label class="x-src__tog"><span>Ambilight glow<small>Soft moving light from the song's artwork</small></span><input type="checkbox" role="switch" id="x-ambi-tog" checked /></label>
+        </fieldset>
+        <fieldset>
           <legend>Use these sources</legend>
           <label class="x-src__tog"><span>Audius<small>Full songs, free to stream</small></span><input type="checkbox" role="switch" data-src="audius" checked /></label>
           <label class="x-src__tog"><span>Deezer<small>Catalogue and charts, played in full from other sources</small></span><input type="checkbox" role="switch" data-src="deezer" checked /></label>
@@ -851,6 +903,6 @@
 
     <audio id="audio" preload="metadata"></audio>
     <script src="hark.js"></script>
-    <script src="app.js?v=5"></script>
+    <script src="app.js?v=6"></script>
   </body>
 </html>
